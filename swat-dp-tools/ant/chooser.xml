@@ -250,12 +250,21 @@
         <attribute name="domain" />
         <attribute name="service" />
         <sequential>
+            <loadproperties srcFile="${basedir}/build.properties" prefix="current.swat">
+                <filterchain>
+                    <linecontains>
+                        <contains value="service.name" />
+                    </linecontains>
+                </filterchain>
+            </loadproperties>
+            <echo message="./build.properties@service.name = ${current.swat.service.name}" />
+
             <propertyregex property="swat.running.from.service.dir"
-                           input="${basedir}"
-                           regexp="^.*[/|\\][\w-]*@{service}$"
+                           input="${current.swat.service.name}"
+                           regexp="^@{service}$"
                            select="true"
                            casesensitive="false"
-                           defaultvalue="false" />
+                           defaultValue="false" />
 
             <service-create-project-prefix-macro zone="@{zone}" domain="@{domain}" />
 
@@ -307,7 +316,7 @@
                       location="${swat.current.service.parent}/${service.project.prefix}-common" />
 
             <echo message="Setting property swat.current.service.home = ${swat.current.service.home}" />
-            
+
             <!-- try to load the service specific pom.xml file -->
             <echo message="Loading Maven POM ${swat.current.service.home}/pom.xml" />
             <xmlproperty file="${swat.current.service.home}/pom.xml" />
@@ -318,7 +327,7 @@
                     <echo message="project.version = ${project.version}" />
                 </then>
                 <else>
-                    <property name="project.version" value="${env.USERNAME}" />
+                    <property name="project.version" value="${user.name}" />
                 </else>
             </if>
             <if>
@@ -554,6 +563,14 @@
                     <propertycopy name="mgr.target.user.name" from="mgr.target.user.name.@{device-set}" />
                     <echo message="Set user name for device-set @{device-set}: [${mgr.target.user.name}]" />
                 </then>
+                <!-- workaround for the jenkins issue -->
+                <elseif>
+                    <isset property="env.mgr.target.user.name.default" />
+                    <then>
+                        <propertycopy name="mgr.target.user.name" from="env.mgr.target.user.name.default" />
+                        <echo message="(!)Using jenkins workaround(!): Set user name for device-set @{device-set}: [${mgr.target.user.name}]" />
+                    </then>
+                </elseif>
                 <else>
                     <if>
                         <isset property="mgr.target.user.name.default" />
@@ -606,6 +623,14 @@
                     <propertycopy name="mgr.target.password.value" from="mgr.target.password.value.@{device-set}" />
                     <echo message="Password pre-set for user [${mgr.target.user.name}] on device-set [@{device-set}]." />
                 </then>
+                <!-- workaround for the jenkins issue -->
+                <elseif>
+                    <isset property="env.mgr.target.password.value.@{device-set}" />
+                    <then>
+                        <propertycopy name="mgr.target.password.value" from="env.mgr.target.password.value.@{device-set}" />
+                        <echo message="(!)Using jenkins workaround(!): Password pre-set for user [${mgr.target.user.name}] on device-set [@{device-set}]." />
+                    </then>
+                </elseif>
                 <else>
                     <if>
                         <isset property="mgr.target.password.value.default" />
